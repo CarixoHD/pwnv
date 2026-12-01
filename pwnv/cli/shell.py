@@ -1,6 +1,6 @@
 import typer
 
-app = typer.Typer(no_args_is_help=True)
+app = typer.Typer(no_args_is_help=True, add_completion=False)
 
 _POSIX_INIT = """\
 pwncd() {
@@ -43,11 +43,11 @@ def shell_init(
     import os
     from pathlib import Path
 
-    from pwnv.utils import error
-
     name = (shell or Path(os.environ.get("SHELL", "bash")).name).lower()
     script = _INIT_BY_SHELL.get(name)
     if script is None:
+        from pwnv.utils import error
+
         supported = ", ".join(sorted(_INIT_BY_SHELL))
         error(f"Unsupported shell '{name}'. Supported: {supported}.")
         raise typer.Exit(code=1)

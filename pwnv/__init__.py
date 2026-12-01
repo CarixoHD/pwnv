@@ -12,18 +12,21 @@ _app: "typer.Typer | None" = None
 def _build_app() -> "typer.Typer":
     import typer
 
-    from pwnv.cli import (
-        challenge_app,
-        ctf_app,
-        doctor_app,
-        init_app,
-        plugin_app,
-        reset_app,
-        shell_app,
-        solve_app,
-        status_app,
-        workspace_app,
-    )
+    from pwnv.cli.challenge import app as challenge_app
+    from pwnv.cli.challenge_env import app as challenge_env_app
+    from pwnv.cli.ctf import app as ctf_app
+    from pwnv.cli.doctor import app as doctor_app
+    from pwnv.cli.init import app as init_app
+    from pwnv.cli.note import app as note_app
+    from pwnv.cli.plugin import app as plugin_app
+    from pwnv.cli.reset import app as reset_app
+    from pwnv.cli.shell import app as shell_app
+    from pwnv.cli.solve import app as solve_app
+    from pwnv.cli.status import app as status_app
+    from pwnv.cli.workspace import app as workspace_app
+
+    challenge_app.add_typer(challenge_env_app, name="env")
+    challenge_app.add_typer(note_app, name="note")
 
     app = typer.Typer()
     app.add_typer(challenge_app, name="challenge")
@@ -62,4 +65,11 @@ def __dir__() -> List[str]:
 
 
 def main() -> None:
+    import sys
+
+    if sys.argv[1:2] == ["shell-init"]:
+        from pwnv.cli.shell import app
+
+        app(args=sys.argv[2:], prog_name="pwnv shell-init")
+        return
     _get_app()()
