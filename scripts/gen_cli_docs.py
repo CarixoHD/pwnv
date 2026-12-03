@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, get_args
 
 import typer.main
 
@@ -38,9 +38,8 @@ same thing in the terminal.
 """
 
 
-# Typer 0.27 vendors its own click fork, so an `isinstance` check against the
-# installed click is always False. Everything below goes by the attributes
-# instead, which both clicks share.
+# Typer's Click fork uses type descriptors instead of Click's `type` attribute.
+# Older Click parameters still expose `type`, so support both interfaces.
 
 
 def _escape(text: str) -> str:
@@ -67,9 +66,26 @@ def _default(param: Any) -> str:
 
 
 def _type_name(param: Any) -> str:
-    if choices := getattr(param.type, "choices", None):
-        return " \\| ".join(f"`{choice}`" for choice in choices)
-    name = param.type.name
+    descriptor = getattr(param, "type_descriptor", None)
+    if descriptor is not None:
+        if choices := descriptor.choices:
+            return " \\| ".join(f"`{choice}`" for choice in choices)
+        annotation = descriptor.annotation
+        if descriptor.is_path:
+            name = descriptor.path_type
+        elif descriptor.is_ranged:
+            name = f"{annotation.__name__} range"
+        elif descriptor.is_list and (args := get_args(annotation)):
+            name = getattr(args[0], "__name__", str(args[0])).lower()
+        elif annotation is bool:
+            name = "boolean"
+        else:
+            name = getattr(annotation, "__name__", str(annotation)).lower()
+    else:
+        param_type = param.type
+        if choices := getattr(param_type, "choices", None):
+            return " \\| ".join(f"`{choice}`" for choice in choices)
+        name = param_type.name
     return "" if name == "boolean" else f"`{name.upper()}`"
 
 
